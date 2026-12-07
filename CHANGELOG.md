@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The operator had no permission on `events`, so its log filled with `forbidden`
+  errors and `kubectl describe webapp` showed no events.
+
 ## [1.1.2] - 2026-12-07
 
 ### Fixed
