@@ -6,6 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-07
+
+### Fixed
+- The Helm chart crashed about two minutes after install: it lacked permission
+  on `PodDisruptionBudget`. This affected every earlier chart.
+- The chart's CRD was out of date and rejected `readinessPath`, `resources`,
+  `security` and `podDisruptionBudget`.
+- `webhook.enable=true` did not install the webhooks, their certificate or the
+  `v1alpha1` conversion, and the manager could not start.
+- In `install-with-webhooks.yaml`, version conversion pointed at a Service that
+  does not exist and had no CA, so `v1alpha1` requests failed.
+- The chart's `ServiceMonitor` referenced a certificate that nothing issued.
+- The `v1alpha1` sample had an empty `spec` and was always rejected.
+
 ## [1.1.1] - 2026-12-07
 
 ### Fixed
