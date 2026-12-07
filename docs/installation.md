@@ -21,10 +21,10 @@ admission webhooks:
 
 ```bash
 # Any cluster. No cert-manager needed.
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.2/install.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.3/install.yaml
 
 # Adds the admission webhooks. Install cert-manager first (see below).
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.2/install-with-webhooks.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.3/install-with-webhooks.yaml
 ```
 
 `install.yaml` contains no `Certificate` or webhook configuration at all, and
@@ -63,7 +63,7 @@ The chart is published as an OCI artifact, so no clone is required:
 
 ```bash
 helm install webapp-operator \
-  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.1.2 \
+  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.1.3 \
   --namespace webapp-operator-system --create-namespace
 ```
 
@@ -139,9 +139,9 @@ recovery if the active pod dies; it does not increase throughput.
 `WebApp` has a single stored API version, so upgrades are a rolling image change:
 
 ```bash
-helm upgrade webapp-operator ./dist/chart --set manager.image.tag=1.1.2
+helm upgrade webapp-operator ./dist/chart --set manager.image.tag=1.1.3
 # or
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.2/install.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.3/install.yaml
 ```
 
 Apply the new CRD before the new controller when a release adds fields; the

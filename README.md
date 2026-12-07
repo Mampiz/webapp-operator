@@ -160,10 +160,10 @@ Two artifacts ship with every release:
 
 ```bash
 # Any cluster — no cert-manager required
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.2/install.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.3/install.yaml
 
 # With the admission webhooks — install cert-manager first
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.2/install-with-webhooks.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.3/install-with-webhooks.yaml
 ```
 
 Without the webhooks the operator still reconciles correctly — schema defaults
@@ -175,7 +175,7 @@ itself. What is lost is the image-tag **policy**. See
 
 ```bash
 helm install webapp-operator \
-  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.1.2 \
+  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.1.3 \
   --namespace webapp-operator-system --create-namespace
 
 # opt in to webhooks (needs cert-manager) and to the ServiceMonitor + alerts
@@ -214,7 +214,7 @@ Or step by step:
 ```bash
 # 1. Spin up a local cluster and install the operator
 kind create cluster --name webapp-dev
-make install deploy IMG=ghcr.io/mampiz/webapp-operator:1.1.2
+make install deploy IMG=ghcr.io/mampiz/webapp-operator:1.1.3
 
 # 2. Create a WebApp
 kubectl apply -f config/samples/platform_v1_webapp.yaml
