@@ -6,6 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- The operator sent an `Update` for the `Deployment` on every reconcile, which
+  showed up as repeated `DeploymentReconciled` events and conflict warnings.
+
+### Changed
+- Fields of the pod template that the operator does not set (for example extra
+  annotations or environment variables) are now left as they are. Image, ports,
+  resources, probe, security context and the container list are still enforced.
+
 ## [1.1.3] - 2026-12-07
 
 ### Fixed

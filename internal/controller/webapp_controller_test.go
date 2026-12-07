@@ -194,6 +194,41 @@ var _ = Describe("WebApp Controller", func() {
 			Expect(k8sClient.Get(ctx, key(name+"-deployment"), deployment)).To(Succeed())
 			Expect(deployment.Generation).To(Equal(generation), "the Deployment should not be rewritten")
 		})
+
+		It("sends no update when the API server has only filled in defaults", func() {
+			r := newReconciler()
+			recorder := record.NewFakeRecorder(100)
+			r.Recorder = recorder
+			_, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: webappKey})
+			Expect(err).NotTo(HaveOccurred())
+			for len(recorder.Events) > 0 {
+				<-recorder.Events
+			}
+
+			_, err = r.Reconcile(ctx, reconcile.Request{NamespacedName: webappKey})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(recorder.Events).To(BeEmpty())
+		})
+
+		It("reverts a changed image and removes added containers", func() {
+			r := newReconciler()
+			_, err := r.Reconcile(ctx, reconcile.Request{NamespacedName: webappKey})
+			Expect(err).NotTo(HaveOccurred())
+
+			deployment := &appsv1.Deployment{}
+			Expect(k8sClient.Get(ctx, key(name+"-deployment"), deployment)).To(Succeed())
+			containers := &deployment.Spec.Template.Spec.Containers
+			(*containers)[0].Image = "nginx:1.26"
+			*containers = append(*containers, corev1.Container{Name: "extra", Image: testImage})
+			Expect(k8sClient.Update(ctx, deployment)).To(Succeed())
+
+			_, err = r.Reconcile(ctx, reconcile.Request{NamespacedName: webappKey})
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(k8sClient.Get(ctx, key(name+"-deployment"), deployment)).To(Succeed())
+			Expect(deployment.Spec.Template.Spec.Containers).To(HaveLen(1))
+			Expect(deployment.Spec.Template.Spec.Containers[0].Image).To(Equal(testImage))
+		})
 	})
 
 	Context("When reconciling a WebApp with autoscaling", func() {

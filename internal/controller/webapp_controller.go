@@ -102,24 +102,7 @@ func (r *WebAppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (res
 			deploy.Spec.Replicas = ptr.To(desiredReplicas(&webapp))
 		}
 		deploy.Spec.Selector = &metav1.LabelSelector{MatchLabels: labels}
-		deploy.Spec.Template = corev1.PodTemplateSpec{
-			ObjectMeta: metav1.ObjectMeta{Labels: labels},
-			Spec: corev1.PodSpec{
-				SecurityContext: podSecurityContext(&webapp),
-				Containers: []corev1.Container{{
-					Name:  "webapp",
-					Image: webapp.Spec.Image,
-					Ports: []corev1.ContainerPort{{
-						Name:          "http",
-						Protocol:      corev1.ProtocolTCP,
-						ContainerPort: webapp.Spec.Port,
-					}},
-					Resources:       containerResources(&webapp),
-					ReadinessProbe:  readinessProbe(&webapp),
-					SecurityContext: containerSecurityContext(&webapp),
-				}},
-			},
-		}
+		applyPodTemplate(&deploy.Spec.Template, &webapp, labels)
 		return controllerutil.SetControllerReference(&webapp, deploy, r.Scheme)
 	})
 	if err != nil {
@@ -239,6 +222,33 @@ func (r *WebAppReconciler) Reconcile(ctx context.Context, req ctrl.Request) (res
 	return ctrl.Result{}, nil
 }
 
+// applyPodTemplate writes the fields the operator owns onto the pod template and
+// leaves the rest alone. Replacing the whole template would erase the values the
+// API server defaults, so every reconcile would look like a change and send an
+// Update.
+func applyPodTemplate(template *corev1.PodTemplateSpec, webapp *platformv1.WebApp, labels map[string]string) {
+	template.Labels = labels
+	template.Spec.SecurityContext = podSecurityContext(webapp)
+
+	// Exactly one container: anything else added to the Deployment is removed.
+	container := corev1.Container{Name: containerName}
+	for _, existing := range template.Spec.Containers {
+		if existing.Name == containerName {
+			container = existing
+		}
+	}
+	container.Image = webapp.Spec.Image
+	container.Ports = []corev1.ContainerPort{{
+		Name:          "http",
+		Protocol:      corev1.ProtocolTCP,
+		ContainerPort: webapp.Spec.Port,
+	}}
+	container.Resources = containerResources(webapp)
+	container.ReadinessProbe = readinessProbe(webapp)
+	container.SecurityContext = containerSecurityContext(webapp)
+	template.Spec.Containers = []corev1.Container{container}
+}
+
 // desiredReplicas returns the replica count to use, tolerating a nil spec value.
 // The defaulting webhook normally fills this in, but the controller must not
 // depend on the webhook being deployed.
@@ -248,6 +258,9 @@ func desiredReplicas(webapp *platformv1.WebApp) int32 {
 	}
 	return *webapp.Spec.Replicas
 }
+
+// containerName is the name of the application container in the pod template.
+const containerName = "webapp"
 
 // defaultCPURequest is applied to the container when autoscaling is enabled and
 // no CPU request was given. It matches the value the defaulting webhook writes
@@ -287,8 +300,9 @@ func readinessProbe(webapp *platformv1.WebApp) *corev1.Probe {
 	handler := corev1.ProbeHandler{TCPSocket: &corev1.TCPSocketAction{Port: port}}
 	if webapp.Spec.ReadinessPath != "" {
 		handler = corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{
-			Path: webapp.Spec.ReadinessPath,
-			Port: port,
+			Path:   webapp.Spec.ReadinessPath,
+			Port:   port,
+			Scheme: corev1.URISchemeHTTP,
 		}}
 	}
 	return &corev1.Probe{
@@ -296,6 +310,7 @@ func readinessProbe(webapp *platformv1.WebApp) *corev1.Probe {
 		InitialDelaySeconds: 3,
 		PeriodSeconds:       10,
 		TimeoutSeconds:      2,
+		SuccessThreshold:    1,
 		FailureThreshold:    3,
 	}
 }
