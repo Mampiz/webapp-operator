@@ -37,7 +37,7 @@ kind delete cluster --name webapp-demo
 
 ```bash
 kind create cluster --name webapp-dev
-make install deploy IMG=ghcr.io/mampiz/webapp-operator:1.0.0
+make install deploy IMG=ghcr.io/mampiz/webapp-operator:1.1.1
 kubectl wait --for=condition=Available --timeout=300s \
   -n webapp-operator-system deployment/webapp-operator-controller-manager
 ```

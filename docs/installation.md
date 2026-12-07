@@ -21,10 +21,10 @@ admission webhooks:
 
 ```bash
 # Any cluster. No cert-manager needed.
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.0.0/install.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.1/install.yaml
 
 # Adds the admission webhooks. Install cert-manager first (see below).
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.0.0/install-with-webhooks.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.1/install-with-webhooks.yaml
 ```
 
 `install.yaml` contains no `Certificate` or webhook configuration at all, and
@@ -63,7 +63,7 @@ The chart is published as an OCI artifact, so no clone is required:
 
 ```bash
 helm install webapp-operator \
-  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.0.0 \
+  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.1.1 \
   --namespace webapp-operator-system --create-namespace
 ```
 
@@ -73,7 +73,7 @@ disabled**, matching `install.yaml`. Useful values:
 | Value | Default | Meaning |
 |---|---|---|
 | `manager.image.repository` | `ghcr.io/mampiz/webapp-operator` | Operator image |
-| `manager.image.tag` | `1.0.0` | Image tag |
+| `manager.image.tag` | `""` (the chart's `appVersion`) | Image tag |
 | `manager.replicas` | `1` | Controller replicas; leader election picks one active |
 | `webhook.enable` | `false` | Enable admission webhooks (needs cert-manager) |
 | `certManager.enabled` | `false` | Render cert-manager `Certificate` resources |
@@ -139,9 +139,9 @@ recovery if the active pod dies; it does not increase throughput.
 `WebApp` has a single stored API version, so upgrades are a rolling image change:
 
 ```bash
-helm upgrade webapp-operator ./dist/chart --set manager.image.tag=1.1.0
+helm upgrade webapp-operator ./dist/chart --set manager.image.tag=1.1.1
 # or
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.0/install.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.1/install.yaml
 ```
 
 Apply the new CRD before the new controller when a release adds fields; the

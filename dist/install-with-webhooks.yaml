@@ -839,7 +839,7 @@ spec:
         - --webhook-cert-path=/tmp/k8s-webhook-server/serving-certs
         command:
         - /manager
-        image: ghcr.io/mampiz/webapp-operator:1.0.0
+        image: ghcr.io/mampiz/webapp-operator:1.1.1
         livenessProbe:
           httpGet:
             path: /healthz

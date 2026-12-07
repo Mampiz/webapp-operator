@@ -6,9 +6,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-07
+
+### Fixed
+- The Helm chart deployed the `1.0.0` image regardless of the chart version.
+  `manager.image.tag` now defaults to the chart's `appVersion`.
+- Install instructions pointed at `v1.0.0`.
+
+### Security
+- Go 1.26.11 and updated `golang.org/x/net`, gRPC and OpenTelemetry modules to
+  pick up CVE fixes, including CVE-2026-78661.
+- OpenTelemetry modules updated to 1.47.0 (GO-2026-6974).
+
 ## [1.1.0] - 2026-09-08
 
+### Changed
+- The image is built with Go 1.27.
+- Updated Go dependencies, including `prometheus/client_golang` 1.24.1.
+- Updated the GitHub Actions used by CI and releases, with Dependabot watching
+  dependencies.
+
+## [1.0.0] - 2026-08-25
+
 ### Added
+- `WebApp` custom resource reconciling a Deployment, a Service and an optional
+  HorizontalPodAutoscaler, with owner references for cascade deletion and
+  self-healing.
+- `Available` status condition and Kubernetes events on meaningful changes.
+- Defaulting and validating admission webhooks: a managed-by label, and
+  rejection of mutable image tags.
+- Custom controller metrics and a Grafana dashboard.
+- Helm chart, single-file installer, and CI covering tests, lint, e2e,
+  chart install, image release and security scanning.
 - **`v1alpha1` API version and a conversion webhook.** `v1` is now the storage
   version; `v1alpha1` remains served (and marked deprecated) so existing
   manifests keep working, with its flat `minReplicas`/`maxReplicas`/`cpuThreshold`
@@ -50,16 +79,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   mutable tags for the workloads it manages and holds itself to the same rule.
 - Samples and documentation pin an explicit image tag, so they satisfy the
   operator's own admission policy.
-
-## [1.0.0] - 2026-08-21
-
-### Added
-- `WebApp` custom resource reconciling a Deployment, a Service and an optional
-  HorizontalPodAutoscaler, with owner references for cascade deletion and
-  self-healing.
-- `Available` status condition and Kubernetes events on meaningful changes.
-- Defaulting and validating admission webhooks: a managed-by label, and
-  rejection of mutable image tags.
-- Custom controller metrics and a Grafana dashboard.
-- Helm chart, single-file installer, and CI covering tests, lint, e2e,
-  chart install, image release and security scanning.
