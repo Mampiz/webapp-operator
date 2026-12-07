@@ -87,6 +87,9 @@ spec:
         {{- range .Values.manager.args }}
         - {{ . }}
         {{- end }}
+        {{- if .Values.webhook.enable }}
+        - --webhook-cert-path=/tmp/k8s-webhook-server/serving-certs
+        {{- end }}
         command:
         - /manager
         env:
@@ -109,6 +112,11 @@ spec:
         - containerPort: 8081
           name: health
           protocol: TCP
+        {{- if .Values.webhook.enable }}
+        - containerPort: 9443
+          name: webhook-server
+          protocol: TCP
+        {{- end }}
         readinessProbe:
           httpGet:
             path: /readyz
@@ -127,12 +135,12 @@ spec:
           {{- else }}
           {}
           {{- end }}
+        {{- $mounts := .Values.manager.extraVolumeMounts | default list }}
+        {{- if .Values.webhook.enable }}
+        {{- $mounts = append $mounts (dict "name" "webhook-certs" "mountPath" "/tmp/k8s-webhook-server/serving-certs" "readOnly" true) }}
+        {{- end }}
         volumeMounts:
-          {{- if .Values.manager.extraVolumeMounts }}
-          {{- toYaml .Values.manager.extraVolumeMounts | nindent 10 }}
-          {{- else }}
-          []
-          {{- end }}
+          {{- toYaml $mounts | nindent 10 }}
       securityContext:
         {{- if .Values.manager.podSecurityContext }}
         {{- toYaml .Values.manager.podSecurityContext | nindent 8 }}
@@ -143,10 +151,10 @@ spec:
       {{- if and (hasKey .Values.manager "terminationGracePeriodSeconds") (ne .Values.manager.terminationGracePeriodSeconds nil) }}
       terminationGracePeriodSeconds: {{ .Values.manager.terminationGracePeriodSeconds }}
       {{- end }}
+      {{- $volumes := .Values.manager.extraVolumes | default list }}
+      {{- if .Values.webhook.enable }}
+      {{- $volumes = append $volumes (dict "name" "webhook-certs" "secret" (dict "secretName" "webhook-server-cert")) }}
+      {{- end }}
       volumes:
-        {{- if .Values.manager.extraVolumes }}
-        {{- toYaml .Values.manager.extraVolumes | nindent 8 }}
-        {{- else }}
-        []
-        {{- end }}
+        {{- toYaml $volumes | nindent 8 }}
 {{- end }}

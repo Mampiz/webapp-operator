@@ -22,4 +22,10 @@ spec:
       ports:
         - port: {{ .Values.metrics.port }}
           protocol: TCP
+    {{- if .Values.webhook.enable }}
+    # The API server calls the webhooks from outside any labelled namespace.
+    - ports:
+        - port: 9443
+          protocol: TCP
+    {{- end }}
 {{- end }}

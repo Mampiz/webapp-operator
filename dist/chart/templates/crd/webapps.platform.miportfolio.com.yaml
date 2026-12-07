@@ -6,6 +6,9 @@ metadata:
     {{- if .Values.crd.keep }}
     "helm.sh/resource-policy": keep
     {{- end }}
+    {{- if .Values.webhook.enable }}
+    cert-manager.io/inject-ca-from: {{ .Release.Namespace }}/{{ include "webapp-operator.resourceName" (dict "suffix" "serving-cert" "context" $) }}
+    {{- end }}
     controller-gen.kubebuilder.io/version: v0.21.0
   name: webapps.platform.miportfolio.com
 spec:
@@ -17,25 +20,43 @@ spec:
     singular: webapp
   scope: Namespaced
   versions:
-  - name: v1
+  - additionalPrinterColumns:
+    - jsonPath: .spec.image
+      name: Image
+      type: string
+    - jsonPath: .status.readyReplicas
+      name: Ready
+      type: integer
+    - jsonPath: .status.conditions[?(@.type=="Available")].status
+      name: Available
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1
     schema:
       openAPIV3Schema:
         description: WebApp is the Schema for the webapps API
         properties:
           apiVersion:
-            description: |-
-              APIVersion defines the versioned schema of this representation of an object.
+            description: 'APIVersion defines the versioned schema of this representation of an object.
+
               Servers should convert recognized schemas to the latest internal value, and
+
               may reject unrecognized values.
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
             type: string
           kind:
-            description: |-
-              Kind is a string value representing the REST resource this object represents.
+            description: 'Kind is a string value representing the REST resource this object represents.
+
               Servers may infer this from the endpoint the client submits requests to.
+
               Cannot be updated.
+
               In CamelCase.
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
             type: string
           metadata:
             type: object
@@ -43,25 +64,26 @@ spec:
             description: spec defines the desired state of WebApp
             properties:
               autoscaling:
-                description: AutoscalingSpec defines the autoscaling behaviour for
-                  the WebApp.
+                description: Autoscaling enables a HorizontalPodAutoscaler for this WebApp.
                 properties:
                   cpuThresholdPercent:
-                    description: CPUThresholdPercent is the target average CPU utilization
-                      (1-100) that triggers scaling.
+                    description: 'CPUThresholdPercent is the target average CPU utilization, expressed as
+                      a
+
+                      percentage of the container''s CPU *request*.'
                     format: int32
                     maximum: 100
                     minimum: 1
                     type: integer
                   maxReplicas:
-                    description: MaxReplicas is the maximum number of replicas the
-                      autoscaler will scale up to.
+                    description: MaxReplicas is the maximum number of replicas the autoscaler will scale
+                      up to.
                     format: int32
                     minimum: 1
                     type: integer
                   minReplicas:
-                    description: MinReplicas is the minimum number of replicas the
-                      autoscaler will scale down to.
+                    description: MinReplicas is the minimum number of replicas the autoscaler will scale
+                      down to.
                     format: int32
                     minimum: 1
                     type: integer
@@ -74,69 +96,227 @@ spec:
                 - message: maxReplicas must be greater than or equal to minReplicas
                   rule: self.maxReplicas >= self.minReplicas
               image:
-                description: Image is the container image to be used for the web application.
-                  It should be a valid image reference, e.g., "nginx:latest".
+                description: 'Image is the container image to run. The tag must be explicit and immutable:
+
+                  "latest" and untagged references are rejected by the validating webhook so
+
+                  that deployments stay reproducible. Digests (image@sha256:...) are allowed.
+
+                  The optional leading group is the registry host, which may carry a port
+
+                  (myregistry:5000/app:1.0) and must not be mistaken for a tag.'
+                minLength: 1
+                pattern: ^([a-zA-Z0-9._-]+(:[0-9]+)?/)?[a-zA-Z0-9][a-zA-Z0-9._/-]*(:[a-zA-Z0-9._-]+)?(@sha256:[a-f0-9]{64})?$
                 type: string
+              podDisruptionBudget:
+                description: PodDisruptionBudget creates a PodDisruptionBudget for the WebApp pods.
+                properties:
+                  maxUnavailable:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    description: MaxUnavailable is the number or percentage of pods that may be unavailable.
+                    x-kubernetes-int-or-string: true
+                  minAvailable:
+                    anyOf:
+                    - type: integer
+                    - type: string
+                    description: MinAvailable is the number or percentage of pods that must stay available.
+                    x-kubernetes-int-or-string: true
+                type: object
+                x-kubernetes-validations:
+                - message: exactly one of minAvailable or maxUnavailable must be set
+                  rule: has(self.minAvailable) != has(self.maxUnavailable)
               port:
-                description: Port is the port on which the web application will listen.
-                  It should be a valid port number (1-65535).
+                description: Port is the port the application listens on.
                 format: int32
+                maximum: 65535
+                minimum: 1
                 type: integer
+              readinessPath:
+                description: 'ReadinessPath is the HTTP path probed for readiness on spec.port. When
+
+                  omitted a TCP connection to spec.port is used instead, which works for any
+
+                  listening process without assuming an HTTP endpoint exists.'
+                pattern: ^/.*$
+                type: string
               replicas:
-                description: Replicas is the desired number of replicas for the web
-                  application. It should be a non-negative integer.
+                default: 1
+                description: 'Replicas is the desired number of replicas. Ignored when autoscaling is set,
+
+                  because the HorizontalPodAutoscaler owns the replica count in that case.
+
+                  Defaults to 1 when omitted. The default is declared in the schema, so the
+
+                  API server applies it whether or not the admission webhooks are installed.'
                 format: int32
+                minimum: 0
                 type: integer
+              resources:
+                description: 'Resources are the compute resources for the application container.
+
+
+                  A CPU request is required for CPU-based autoscaling, because HPA target
+
+                  utilization is a percentage of the request. It cannot be expressed as a
+
+                  schema default because it is conditional on spec.autoscaling being set, so
+
+                  the defaulting webhook fills it in on the stored object and the reconciler
+
+                  applies the same value to the Deployment when the webhooks are not
+
+                  installed. See docs/design.md.'
+                properties:
+                  claims:
+                    description: 'Claims lists the names of resources, defined in spec.resourceClaims,
+
+                      that are used by this container.
+
+
+                      This field depends on the
+
+                      DynamicResourceAllocation feature gate.
+
+
+                      This field is immutable. It can only be set for containers.'
+                    items:
+                      description: ResourceClaim references one entry in PodSpec.ResourceClaims.
+                      properties:
+                        name:
+                          description: 'Name must match the name of one entry in pod.spec.resourceClaims
+                            of
+
+                            the Pod where this field is used. It makes that resource available
+
+                            inside a container.'
+                          type: string
+                        request:
+                          description: 'Request is the name chosen for a request in the referenced claim.
+
+                            If empty, everything from the claim is made available, otherwise
+
+                            only the result of this request.'
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                  limits:
+                    additionalProperties:
+                      anyOf:
+                      - type: integer
+                      - type: string
+                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                      x-kubernetes-int-or-string: true
+                    description: 'Limits describes the maximum amount of compute resources allowed.
+
+                      More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/'
+                    type: object
+                  requests:
+                    additionalProperties:
+                      anyOf:
+                      - type: integer
+                      - type: string
+                      pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                      x-kubernetes-int-or-string: true
+                    description: 'Requests describes the minimum amount of compute resources required.
+
+                      If Requests is omitted for a container, it defaults to Limits if that is explicitly
+                      specified,
+
+                      otherwise to an implementation-defined value. Requests cannot exceed Limits.
+
+                      More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/'
+                    type: object
+                type: object
+              security:
+                description: Security configures the image-dependent pod hardening options.
+                properties:
+                  readOnlyRootFilesystem:
+                    description: 'ReadOnlyRootFilesystem mounts the container root filesystem read-only.
+
+                      Images that write to disk at runtime need writable volumes instead.'
+                    type: boolean
+                  runAsNonRoot:
+                    description: 'RunAsNonRoot rejects the container if the image would start as root.
+
+                      Requires an image that declares a non-root USER.'
+                    type: boolean
+                  runAsUser:
+                    description: RunAsUser overrides the UID the container runs as.
+                    format: int64
+                    minimum: 1
+                    type: integer
+                type: object
             required:
             - image
             - port
-            - replicas
             type: object
           status:
             description: status defines the observed state of WebApp
             properties:
               conditions:
-                description: |-
-                  conditions represent the current state of the WebApp resource.
+                description: 'conditions represent the current state of the WebApp resource.
+
                   Each condition has a unique type and reflects the status of a specific aspect of the resource.
 
-                  Standard condition types include:
-                  - "Available": the resource is fully functional
-                  - "Progressing": the resource is being created or updated
-                  - "Degraded": the resource failed to reach or maintain its desired state
 
-                  The status of each condition is one of True, False, or Unknown.
+                  Condition types reported by this operator:
+
+                  - "Available": the desired replicas are ready
+
+                  - "Progressing": the Deployment is still rolling out
+
+                  - "Degraded": reconciliation failed to reach the desired state
+
+
+                  The status of each condition is one of True, False, or Unknown.'
                 items:
-                  description: Condition contains details for one aspect of the current
-                    state of this API Resource.
+                  description: Condition contains details for one aspect of the current state of this API
+                    Resource.
                   properties:
                     lastTransitionTime:
-                      description: |-
-                        lastTransitionTime is the last time the condition transitioned from one status to another.
-                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
+                      description: 'lastTransitionTime is the last time the condition transitioned from
+                        one status to another.
+
+                        This should be when the underlying condition changed.  If that is not known, then
+                        using the time when the API field changed is acceptable.'
                       format: date-time
                       type: string
                     message:
-                      description: |-
-                        message is a human readable message indicating details about the transition.
-                        This may be an empty string.
+                      description: 'message is a human readable message indicating details about the transition.
+
+                        This may be an empty string.'
                       maxLength: 32768
                       type: string
                     observedGeneration:
-                      description: |-
-                        observedGeneration represents the .metadata.generation that the condition was set based upon.
-                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
-                        with respect to the current state of the instance.
+                      description: 'observedGeneration represents the .metadata.generation that the condition
+                        was set based upon.
+
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration
+                        is 9, the condition is out of date
+
+                        with respect to the current state of the instance.'
                       format: int64
                       minimum: 0
                       type: integer
                     reason:
-                      description: |-
-                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
-                        Producers of specific condition types may define expected values and meanings for this field,
+                      description: 'reason contains a programmatic identifier indicating the reason for
+                        the condition''s last transition.
+
+                        Producers of specific condition types may define expected values and meanings for
+                        this field,
+
                         and whether the values are considered a guaranteed API.
+
                         The value should be a CamelCase string.
-                        This field may not be empty.
+
+                        This field may not be empty.'
                       maxLength: 1024
                       minLength: 1
                       pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
@@ -144,8 +324,8 @@ spec:
                     status:
                       description: status of the condition, one of True, False, Unknown.
                       enum:
-                      - "True"
-                      - "False"
+                      - 'True'
+                      - 'False'
                       - Unknown
                       type: string
                     type:
@@ -164,6 +344,14 @@ spec:
                 x-kubernetes-list-map-keys:
                 - type
                 x-kubernetes-list-type: map
+              observedGeneration:
+                description: observedGeneration is the .metadata.generation this status was computed from.
+                format: int64
+                type: integer
+              readyReplicas:
+                description: readyReplicas is the number of pods currently ready behind this WebApp.
+                format: int32
+                type: integer
             type: object
         required:
         - spec
@@ -172,4 +360,185 @@ spec:
     storage: true
     subresources:
       status: {}
+  - additionalPrinterColumns:
+    - jsonPath: .spec.image
+      name: Image
+      type: string
+    - jsonPath: .status.readyReplicas
+      name: Ready
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    deprecated: true
+    deprecationWarning: platform.miportfolio.com/v1alpha1 WebApp is deprecated; use platform.miportfolio.com/v1
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: WebApp is the Schema for the webapps API.
+        properties:
+          apiVersion:
+            description: 'APIVersion defines the versioned schema of this representation of an object.
+
+              Servers should convert recognized schemas to the latest internal value, and
+
+              may reject unrecognized values.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources'
+            type: string
+          kind:
+            description: 'Kind is a string value representing the REST resource this object represents.
+
+              Servers may infer this from the endpoint the client submits requests to.
+
+              Cannot be updated.
+
+              In CamelCase.
+
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds'
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: spec defines the desired state of WebApp
+            properties:
+              cpuThreshold:
+                description: CPUThreshold is the target average CPU utilization (1-100).
+                format: int32
+                maximum: 100
+                minimum: 1
+                type: integer
+              image:
+                description: Image is the container image to run.
+                minLength: 1
+                type: string
+              maxReplicas:
+                description: MaxReplicas is the autoscaling upper bound.
+                format: int32
+                minimum: 1
+                type: integer
+              minReplicas:
+                description: 'MinReplicas is the autoscaling lower bound. Setting any of the three
+
+                  autoscaling fields enables autoscaling.'
+                format: int32
+                minimum: 1
+                type: integer
+              port:
+                description: Port is the port the application listens on.
+                format: int32
+                maximum: 65535
+                minimum: 1
+                type: integer
+              replicas:
+                default: 1
+                description: Replicas is the desired number of replicas.
+                format: int32
+                minimum: 0
+                type: integer
+            required:
+            - image
+            - port
+            type: object
+          status:
+            description: status defines the observed state of WebApp
+            properties:
+              conditions:
+                description: conditions represent the current state of the WebApp resource.
+                items:
+                  description: Condition contains details for one aspect of the current state of this API
+                    Resource.
+                  properties:
+                    lastTransitionTime:
+                      description: 'lastTransitionTime is the last time the condition transitioned from
+                        one status to another.
+
+                        This should be when the underlying condition changed.  If that is not known, then
+                        using the time when the API field changed is acceptable.'
+                      format: date-time
+                      type: string
+                    message:
+                      description: 'message is a human readable message indicating details about the transition.
+
+                        This may be an empty string.'
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      description: 'observedGeneration represents the .metadata.generation that the condition
+                        was set based upon.
+
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration
+                        is 9, the condition is out of date
+
+                        with respect to the current state of the instance.'
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      description: 'reason contains a programmatic identifier indicating the reason for
+                        the condition''s last transition.
+
+                        Producers of specific condition types may define expected values and meanings for
+                        this field,
+
+                        and whether the values are considered a guaranteed API.
+
+                        The value should be a CamelCase string.
+
+                        This field may not be empty.'
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      description: status of the condition, one of True, False, Unknown.
+                      enum:
+                      - 'True'
+                      - 'False'
+                      - Unknown
+                      type: string
+                    type:
+                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              observedGeneration:
+                description: observedGeneration is the .metadata.generation this status was computed from.
+                format: int64
+                type: integer
+              readyReplicas:
+                description: readyReplicas is the number of pods currently ready behind this WebApp.
+                format: int32
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: {{ .Values.webhook.enable }}
+    storage: false
+    subresources:
+      status: {}
+  {{- if .Values.webhook.enable }}
+  conversion:
+    strategy: Webhook
+    webhook:
+      clientConfig:
+        service:
+          name: {{ include "webapp-operator.resourceName" (dict "suffix" "webhook-service" "context" $) }}
+          namespace: {{ .Release.Namespace }}
+          path: /convert
+      conversionReviewVersions:
+      - v1
+  {{- end }}
 {{- end }}
