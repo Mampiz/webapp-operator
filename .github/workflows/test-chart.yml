@@ -50,6 +50,11 @@ jobs:
         run: |
           helm lint ./dist/chart
 
+      - name: Check the chart matches the kustomize manifests
+        run: |
+          make build-installer
+          python3 hack/check-chart-sync.py
+
 # TODO: Uncomment if cert-manager is enabled
 #      - name: Install cert-manager via Helm (wait for readiness)
 #        run: |
