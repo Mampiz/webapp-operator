@@ -69,7 +69,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
-          "expr": "sum(rate(webapp_reconcile_total{result=\"error\"}[5m])) / clamp_min(sum(rate(webapp_reconcile_total[5m])), 1)",
+          "expr": "(sum(rate(webapp_reconcile_total{result=\"error\"}[5m])) or vector(0)) / clamp_min(sum(rate(webapp_reconcile_total[5m])), 1)",
           "refId": "A"
         }
       ]
