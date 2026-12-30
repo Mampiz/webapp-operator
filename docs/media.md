@@ -31,18 +31,16 @@ runs them *before* the recorder starts, then records only the usage phase
 (`DEMO_SKIP_SETUP=1`), so the GIF is about forty seconds of the operator being
 used rather than ten minutes of Docker pulls.
 
-**Rendering options** worth knowing, in `hack/record-demo.sh`:
+**Pacing.** `kubectl` answers faster than anybody reads. `hack/pace-cast.py`
+starts every step on a clean screen, shortens the waits and holds the end of each
+step in proportion to its text. The `.cast` files in the repository are the
+recordings as they came out, and the GIFs are rendered from the paced version.
 
-| Option | Purpose |
-|---|---|
-| `--idle-time-limit 1.5` | Caps dead air while waiting for pods, without cutting output |
-| `--speed 1.6` | Trims the remaining waits |
-| `--font-size 15` | Keeps `kubectl` tables readable once the GIF is scaled down in a README |
-
-To re-render an existing recording without touching the cluster:
+To render an existing recording again without touching the cluster:
 
 ```bash
-./bin/agg --font-size 15 --speed 1.6 docs/assets/demo.cast docs/assets/demo.gif
+hack/pace-cast.py docs/assets/demo.cast /tmp/demo.cast
+./bin/agg --font-size 15 --idle-time-limit 10 /tmp/demo.cast docs/assets/demo.gif
 ```
 
 ### The recordings

@@ -62,13 +62,10 @@ DEMO_SKIP_SETUP=1 CLUSTER="$CLUSTER" IMG="$IMG" PAUSE="${PAUSE:-1}" \
     --command "$RECORD_COMMAND"
 
 echo "==> rendering $GIF"
-# A generous font size keeps kubectl tables readable once the GIF is scaled down
-# in the README; --speed trims the waits for pods to become ready.
-./bin/agg \
-  --font-size 15 \
-  --speed 1.6 \
-  --theme asciinema \
-  --idle-time-limit 1.5 \
-  "$CAST" "$GIF"
+# kubectl answers faster than anybody reads, so the recording is paced first.
+PACED="$(mktemp)"
+trap 'rm -f "$PACED"' EXIT
+./hack/pace-cast.py "$CAST" "$PACED"
+./bin/agg --font-size 15 --theme asciinema --idle-time-limit 10 "$PACED" "$GIF"
 
 printf '\n✔ %s (%s)\n' "$GIF" "$(du -h "$GIF" | cut -f1)"
