@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-30
+
+### Fixed
+- The error ratio panel of the Grafana dashboard says 0% instead of "No data"
+  until the first failed reconcile.
+
 ### Security
 - Go 1.26.12 and `golang.org/x/net` v0.64.0 to pick up CVE fixes, including
   CVE-2026-97044 and CVE-2026-97047 (denial of service).

@@ -71,14 +71,14 @@ make demo
 On a cluster of your own, from a tagged release:
 
 ```bash
-kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.4/install.yaml
+kubectl apply -f https://github.com/Mampiz/webapp-operator/releases/download/v1.1.5/install.yaml
 ```
 
 Or with Helm:
 
 ```bash
 helm install webapp-operator \
-  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.1.4 \
+  oci://ghcr.io/mampiz/charts/webapp-operator --version 1.1.5 \
   --namespace webapp-operator-system --create-namespace
 ```
 
