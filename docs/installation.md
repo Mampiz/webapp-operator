@@ -14,7 +14,7 @@ namespaces where `WebApp` resources are created.
 > Install a **tagged release**. The manifests on `main` track unreleased work and
 > may reference an image that has not been published.
 
-## Option A — single manifest
+## Option A: single manifest
 
 Two artifacts are published with every release. Pick by whether you want the
 admission webhooks:
@@ -37,12 +37,12 @@ cluster that has never heard of cert-manager.
 |---|---|---|
 | Mutable image tags (`:latest`) rejected | ✅ | ❌ accepted |
 | `app.kubernetes.io/managed-by` stamped on WebApps | ✅ | ❌ |
-| `spec.replicas` defaulted to 1 | ✅ | ✅ — schema default, applied by the API server |
+| `spec.replicas` defaulted to 1 | ✅ | ✅ schema default, applied by the API server |
 | CPU request injected for autoscaling | ✅ on the stored object | ✅ on the Deployment, by the reconciler |
 
 Nothing that affects **correctness** depends on the webhooks: the autoscaling
 CPU request is applied by the reconciler too, so an HPA works either way. What
-is lost is **policy** — the image-tag rule stops being enforced. See
+is lost is **policy**: the image-tag rule stops being enforced. See
 [Design notes](design.md#where-defaults-live).
 
 Verify:
@@ -57,7 +57,7 @@ NAME                               CREATED AT
 webapps.platform.miportfolio.com   2026-08-24T10:12:31Z
 ```
 
-## Option B — Helm
+## Option B: Helm
 
 The chart is published as an OCI artifact, so no clone is required:
 

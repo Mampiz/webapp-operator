@@ -17,7 +17,7 @@ anything reaches the cluster (`helm template`), and `helm diff` shows the change
 
 **Where it loses.** A chart is applied, not *maintained*. Nothing notices when
 someone edits the generated Deployment by hand: the drift stays until the next
-`helm upgrade` — which may be weeks away, and which will then quietly revert it
+`helm upgrade`, which may be weeks away, and which will then quietly revert it
 with no record. There is nowhere to put a `status`, so "is my app healthy?" is
 answered by inspecting the children, not by reading the object you created. And
 policy can only be enforced at template-render time, which a user can bypass by
@@ -30,7 +30,7 @@ strictly more moving parts for the same result.
 ### [kro](https://kro.run/) (Kube Resource Orchestrator)
 
 Declare a `ResourceGraphDefinition` and kro generates a CRD and reconciles the
-graph — a custom API without writing a controller.
+graph: a custom API without writing a controller.
 
 **Where it wins.** It removes exactly the part this repository spends most of
 its code on. Abstractions become configuration, so a platform team can ship a
@@ -57,7 +57,7 @@ mature project with real production usage.
 
 **Where it loses.** It brings a networking layer and a substantial control plane,
 and it is opinionated about how traffic reaches your app. Its abstraction is
-*serverless-shaped* — excellent for stateless request handlers, awkward for
+*serverless-shaped*: excellent for stateless request handlers, awkward for
 anything expected to be always-on with a fixed replica floor.
 
 **Verdict: if the workloads are HTTP services and the cluster can host it,
@@ -70,7 +70,7 @@ Knative offers more than this operator ever will.**
   StatefulSet semantics is being forced through an abstraction that does not fit,
   and the escape hatch will end up being a raw Deployment anyway.
 - **You need every Deployment knob.** Node affinity, topology spread, init
-  containers, arbitrary env vars, secrets — none of it is exposed. Adding all of
+  containers, arbitrary env vars, secrets: none of it is exposed. Adding all of
   it would reinvent the Deployment API with extra steps and no benefit.
 - **One team, a handful of services.** The abstraction pays off when many teams
   ship many similar services and consistency has real value. Below that, it is a
@@ -84,7 +84,7 @@ Knative offers more than this operator ever will.**
 
 - Many teams deploying the same *shape* of service, where drift and
   inconsistency between them is a real cost.
-- Guardrails that must hold regardless of how a resource is submitted —
+- Guardrails that must hold regardless of how a resource is submitted:
   admission runs whether the change came from CI, from `kubectl`, or from a
   script nobody remembers writing.
 - Defaults that must be *correct*, not merely suggested: the CPU request that

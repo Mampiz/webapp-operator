@@ -16,7 +16,7 @@ make record-demo
 **Tooling.** [asciinema](https://asciinema.org/) captures the session and
 [agg](https://github.com/asciinema/agg) renders the cast to a GIF. Both are
 downloaded as static musl binaries into `./bin/`, the same convention the
-Makefile already uses for `controller-gen` and `kustomize` — nothing is
+Makefile already uses for `controller-gen` and `kustomize`, so nothing is
 installed system-wide and no root is required.
 
 **Why a terminal recorder rather than a screen recorder.** The product is driven
@@ -62,8 +62,8 @@ misleading GIF first:
   the pods; those children keep the exec stream open, so `kubectl` never
   returned. Their output is redirected and the call is wrapped in `timeout`.
 - **The loop stopped too early.** Breaking as soon as the replica count grew
-  caught scale-ups the HPA performs for unrelated reasons — a min-replica
-  correction, unready pods — and ended the recording before the load ever
+  caught scale-ups the HPA performs for unrelated reasons (a min-replica
+  correction, unready pods) and ended the recording before the load ever
   reached the metrics pipeline, producing a GIF of autoscaling *not* happening.
   It now waits for utilization to actually exceed the target.
 
@@ -79,7 +79,7 @@ Prometheus at a locally running operator, provisions the dashboard from
 panels are not empty, and captures `docs/assets/grafana.png` with headless
 Chromium. It tears down everything it started.
 
-Grafana is a web UI, so here browser automation is the right instrument —
+Grafana is a web UI, so here browser automation is the right instrument:
 [Playwright](https://playwright.dev/) runs from its official container image
 with `--network host`, which avoids installing Node, a browser or its system
 libraries on the host.

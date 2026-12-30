@@ -1,7 +1,7 @@
 # Scale
 
 Measured behaviour as the number of `WebApp` objects grows. These are numbers
-from an actual run, not estimates — reproduce them with `make scale-test`.
+from an actual run, not estimates. Reproduce them with `make scale-test`.
 
 ## Results
 
@@ -11,8 +11,8 @@ from an actual run, not estimates — reproduce them with `make scale-test`.
 | 250 | 25 ms | 50 ms | 1 | 5.8 s | 55 MB |
 
 **Reconcile latency does not move between 100 and 250 WebApps.** Each
-reconciliation is a fixed amount of work — read one object, compare four
-children — so the per-object cost does not depend on how many objects exist. The
+reconciliation is a fixed amount of work (read one object, compare four
+children) so the per-object cost does not depend on how many objects exist. The
 quantiles come from histogram buckets, so 25 ms and 50 ms are bucket boundaries
 rather than exact values; the useful reading is that both stayed in the same
 bucket while the population grew 2.5×.
@@ -23,18 +23,18 @@ Sustained depth is what the `WebAppOperatorWorkQueueBacklog` alert watches for;
 nothing in this range approaches it.
 
 **CPU scales with the population, as it should**: 2.6 s of cumulative CPU to
-bring the first 100 to steady state, 5.8 s by 250 — roughly 25 ms of CPU per
+bring the first 100 to steady state, 5.8 s by 250, roughly 25 ms of CPU per
 WebApp, spread over the reconciles each object needs before it settles.
 
 **Memory stayed essentially flat**, 53 MB to 55 MB. Resident memory in a Go
-process is a coarse signal — the runtime returns pages to the OS on its own
-schedule — so the honest conclusion is only that 150 additional WebApps did not
+process is a coarse signal (the runtime returns pages to the OS on its own
+schedule) so the honest conclusion is only that 150 additional WebApps did not
 move it measurably at this scale, not that the informer cache is free.
 
 ## What was not measured
 
 - **Above 250 objects.** The test machine (7 GB of RAM, a single-node kind
-  cluster) becomes the bottleneck before the controller does — 250 WebApps is
+  cluster) becomes the bottleneck before the controller does: 250 WebApps is
   already 250 Deployments and 500 pods' worth of scheduling. The numbers above
   describe the controller, and past this point they would describe the laptop.
 - **Admission latency.** The webhooks are deliberately taken out of the path
@@ -68,7 +68,7 @@ The script:
 
 The admission webhooks are registered with `failurePolicy: fail`. Standing down
 the manager makes them unreachable, so the API server **rejects every `WebApp`
-write** — correct, deliberate behaviour, and fatal to a benchmark that works by
+write**: correct, deliberate behaviour, and fatal to a benchmark that works by
 creating hundreds of them. The script therefore parks the webhook configurations
 for the duration and restores them afterwards.
 
@@ -78,7 +78,7 @@ measuring an idle controller. The script now counts failed applies and says so,
 because a benchmark that silently measures nothing is worse than no benchmark.
 
 A second run had to be discarded as well. The manager was being started with
-`go run`, which compiles the binary and runs it as a *child* process — so
+`go run`, which compiles the binary and runs it as a *child* process, so
 stopping `go run` on cleanup left that child alive, still holding the metrics
 port. The next run's scrapes went to the stale process, and the figures
 described a previous experiment. The script now builds the binary and runs it

@@ -6,7 +6,7 @@ still served for compatibility and is converted on the fly.
 | Version | Served | Stored | Status |
 |---|:--:|:--:|---|
 | `platform.miportfolio.com/v1` | ✅ | ✅ | Current |
-| `platform.miportfolio.com/v1alpha1` | ✅¹ | ❌ | Deprecated — `kubectl` warns on use |
+| `platform.miportfolio.com/v1alpha1` | ✅¹ | ❌ | Deprecated: `kubectl` warns on use |
 
 ¹ Only where the conversion webhook is installed. See
 [below](#the-webhook-free-install-serves-only-v1).
@@ -29,7 +29,7 @@ spec:
 
 That shape had two problems. There was no way to express "autoscaling is off"
 other than leaving all three empty, and nothing prevented a half-filled
-combination — `maxReplicas` alone was accepted and meant nothing coherent.
+combination: `maxReplicas` alone was accepted and meant nothing coherent.
 
 `v1` groups them, so presence means enabled and the schema can require the three
 together, plus a cross-field rule:
@@ -49,7 +49,7 @@ spec:
 ## Why the old version is still served
 
 **A CRD is a public contract.** Removing a version breaks every manifest, script
-and pipeline written against it, and — worse — makes objects already stored under
+and pipeline written against it, and, worse, makes objects already stored under
 it unreadable. Deprecating and converting is the compatible path: old clients
 keep working while new ones get the better shape, and the migration happens on
 someone else's schedule rather than on a deadline set by this repository.
@@ -78,7 +78,7 @@ and the compatibility code lives in the old versions rather than accumulating in
 the current one.
 
 The API server calls the operator's `/convert` endpoint whenever a client asks
-for a version other than the stored one — on reads, on writes, and during
+for a version other than the stored one: on reads, on writes, and during
 storage migration.
 
 ### Conversion cannot fail on data the old schema accepted
@@ -86,7 +86,7 @@ storage migration.
 This is the constraint that shapes the implementation. `v1alpha1` allowed
 `maxReplicas` on its own, and never enforced `maxReplicas >= minReplicas`. Such
 objects exist in etcd. If conversion rejected them, they would become
-**unreadable** — not just un-updatable — and `kubectl get` would error for every
+**unreadable** (not just un-updatable) and `kubectl get` would error for every
 client, on a version they may not even be using.
 
 So conversion completes rather than rejects:
@@ -95,7 +95,7 @@ So conversion completes rather than rejects:
 |---|---|
 | only `maxReplicas: 5` | `minReplicas: 1`, `maxReplicas: 5`, `cpuThresholdPercent: 80` |
 | `minReplicas: 8`, `maxReplicas: 3` | `maxReplicas` widened to 8 to satisfy the CEL rule |
-| none of the three | `autoscaling` left unset — autoscaling off |
+| none of the three | `autoscaling` left unset, autoscaling off |
 
 Validation is the job of admission, on the way in. Conversion's job is to make
 existing data readable.
@@ -104,7 +104,7 @@ existing data readable.
 
 `resources`, `readinessPath`, `security` and `podDisruptionBudget` were added
 after `v1alpha1` was frozen. Reading a `WebApp` through `v1alpha1` simply cannot
-show them — the stored object keeps them, the old view has nowhere to put them.
+show them: the stored object keeps them, the old view has nowhere to put them.
 That lossiness is the price of serving an old version, and the reason clients
 should migrate.
 
@@ -141,7 +141,7 @@ go test ./api/...
 1. Change `apiVersion` to `platform.miportfolio.com/v1`.
 2. Move `minReplicas`, `maxReplicas` and `cpuThreshold` under `autoscaling`,
    renaming the last one to `cpuThresholdPercent`.
-3. Make sure all three are present, and that `maxReplicas >= minReplicas` — `v1`
+3. Make sure all three are present, and that `maxReplicas >= minReplicas`: `v1`
    enforces both.
 
 Existing objects need no action: they are already stored as `v1`.

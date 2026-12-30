@@ -1,4 +1,4 @@
-# WebApp Operator — documentation
+# WebApp Operator: documentation
 
 A Kubernetes operator that turns a single `WebApp` resource into a managed
 application stack: a Deployment, a Service, and optionally a
@@ -15,7 +15,7 @@ Real CPU load moving the replica count:
 | Document | What it covers |
 |---|---|
 | [Getting started](getting-started.md) | Install the operator on a local cluster and deploy your first `WebApp`. |
-| [Showcase](showcase.md) | What it does that plain manifests cannot: drift correction, self-healing, admission control, honest status — with real transcripts. |
+| [Showcase](showcase.md) | What it does that plain manifests cannot: drift correction, self-healing, admission control, honest status, with real transcripts. |
 | [Installation](installation.md) | Production install: manifest or Helm, webhook setup with cert-manager, upgrades, uninstall. |
 | [API versioning](api-versioning.md) | Two served versions, the conversion webhook, and why the old one stays. |
 | [API reference](api-reference.md) | Every field of `spec` and `status`, with validation rules and defaults. |
@@ -23,7 +23,8 @@ Real CPU load moving the replica count:
 | [Observability](observability.md) | Metrics, the Grafana dashboard, alerting rules and events. |
 | [Troubleshooting](troubleshooting.md) | Symptom-driven guide to the failures you are most likely to hit. |
 | [Design notes](design.md) | Why the operator behaves the way it does, and the trade-offs taken. |
-| [Prior art](prior-art.md) | Honest comparison with Helm charts, kro and Knative — including when *not* to use this. |
+| [Capability levels](capability-levels.md) | Self-assessment against the Operator Framework levels. |
+| [Prior art](prior-art.md) | Honest comparison with Helm charts, kro and Knative, including when *not* to use this. |
 | [Scale](scale.md) | Measured behaviour as the number of WebApps grows. |
 | [Recording the media](media.md) | How the GIF and screenshots in these docs are generated. |
 

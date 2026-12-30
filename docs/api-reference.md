@@ -24,22 +24,22 @@ kubectl explain webapp.spec --recursive
 
 | Field | Type | Required | Default | Description |
 |---|---|:--:|---|---|
-| `image` | string | ✅ | — | Container image. Must carry an explicit tag or a digest. |
-| `port` | int32 | ✅ | — | Port the application listens on. `1`–`65535`. |
+| `image` | string | ✅ | none | Container image. Must carry an explicit tag or a digest. |
+| `port` | int32 | ✅ | none | Port the application listens on. `1`–`65535`. |
 | `replicas` | int32 | ➖ | `1` | Desired replicas. **Ignored when `autoscaling` is set.** Minimum `0`. |
-| `readinessPath` | string | ➖ | — | HTTP path probed on `port`. Must start with `/`. Without it, a TCP check is used. |
-| `resources` | [ResourceRequirements](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/#resources) | ➖ | — | Container `requests` / `limits`. |
-| `autoscaling` | [AutoscalingSpec](#autoscalingspec) | ➖ | — | Creates a HorizontalPodAutoscaler. |
-| `security` | [SecuritySpec](#securityspec) | ➖ | — | Image-dependent pod hardening. |
-| `podDisruptionBudget` | [PodDisruptionBudgetSpec](#poddisruptionbudgetspec) | ➖ | — | Creates a PodDisruptionBudget. |
+| `readinessPath` | string | ➖ | none | HTTP path probed on `port`. Must start with `/`. Without it, a TCP check is used. |
+| `resources` | [ResourceRequirements](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/pod-v1/#resources) | ➖ | none | Container `requests` / `limits`. |
+| `autoscaling` | [AutoscalingSpec](#autoscalingspec) | ➖ | none | Creates a HorizontalPodAutoscaler. |
+| `security` | [SecuritySpec](#securityspec) | ➖ | none | Image-dependent pod hardening. |
+| `podDisruptionBudget` | [PodDisruptionBudgetSpec](#poddisruptionbudgetspec) | ➖ | none | Creates a PodDisruptionBudget. |
 
 ### Validation applied to `image`
 
 Two independent layers:
 
-1. **Schema** — must match a plausible image reference, including registries
+1. **Schema**: must match a plausible image reference, including registries
    with a port (`registry.internal:5000/team/api:1.4.0`).
-2. **Admission webhook** — rejects `latest` and untagged references. Digests
+2. **Admission webhook**: rejects `latest` and untagged references. Digests
    (`app@sha256:…`) are accepted. See [Admission webhooks](webhooks.md).
 
 The webhook layer only runs where webhooks are installed; the schema layer
@@ -58,9 +58,9 @@ inconsistent pair is rejected by the API server before the controller sees it.
 
 **CPU utilization is a percentage of the container's CPU request.** Without a
 request the autoscaler cannot compute a ratio and never scales, so when
-`autoscaling` is set and no CPU request is given the defaulting webhook injects
-`100m`. On a cluster without the webhooks, set `spec.resources.requests.cpu`
-yourself.
+`autoscaling` is set and no CPU request is given the operator uses `100m`. It
+does so with or without the admission webhooks. Set
+`spec.resources.requests.cpu` to choose another value.
 
 Autoscaling also requires a metrics source in the cluster, typically
 [metrics-server](https://github.com/kubernetes-sigs/metrics-server).
@@ -78,7 +78,7 @@ all capabilities dropped, `allowPrivilegeEscalation: false`, and the
 | `readOnlyRootFilesystem` | bool | Mount the container root filesystem read-only. |
 
 > Because all capabilities are dropped, a container cannot bind a port below
-> 1024 — that requires `CAP_NET_BIND_SERVICE`. Use a port such as 8080, or an
+> 1024: that requires `CAP_NET_BIND_SERVICE`. Use a port such as 8080, or an
 > image built to listen on one.
 
 ### PodDisruptionBudgetSpec

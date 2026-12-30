@@ -19,7 +19,7 @@ authorization by default.
 | `webapp_child_operations_total` | counter | `resource`, `operation` | Writes to managed resources. `resource` is `deployment`/`service`/`hpa`/`pdb`; `operation` is `created`/`updated`. |
 
 `webapp_child_operations_total` only moves when something actually changed. In a
-steady state it is flat — a continuously rising `updated` count means the
+steady state it is flat. A continuously rising `updated` count means the
 operator is rewriting a resource on every pass, which is a bug worth chasing
 (see [Troubleshooting](troubleshooting.md#the-deployment-is-rewritten-in-a-loop)).
 
@@ -35,7 +35,7 @@ deletion, and `webapp_info` drops the previous series when the image changes, so
 dashboards never show workloads or image versions that no longer exist.
 
 Cardinality is bounded by the number of `WebApp` objects, which is small and
-operator-controlled — unlike per-pod or per-request labels.
+operator-controlled, unlike per-pod or per-request labels.
 
 ### Inherited controller-runtime metrics
 
@@ -56,7 +56,7 @@ or apply `config/prometheus/` with kustomize.
 
 To scrape by hand, point Prometheus at the metrics service in
 `webapp-operator-system`. For a quick local look, expose the endpoint in plain
-HTTP — acceptable on a throwaway cluster, not in production:
+HTTP, which is acceptable on a throwaway cluster, not in production:
 
 ```bash
 kubectl port-forward -n webapp-operator-system \
@@ -65,8 +65,8 @@ kubectl port-forward -n webapp-operator-system \
 
 ## Grafana dashboard
 
-[`config/grafana/webapp-operator-dashboard.json`](../config/grafana/webapp-operator-dashboard.json)
-— import it and pick your Prometheus data source.
+Import [`config/grafana/webapp-operator-dashboard.json`](../config/grafana/webapp-operator-dashboard.json)
+and pick your Prometheus data source.
 
 | Panel | Query | Answers |
 |---|---|---|
@@ -96,7 +96,7 @@ transient API error resolves itself within seconds and must not page anyone.
 
 ## Events
 
-The operator emits Kubernetes events on meaningful changes only — a steady-state
+The operator emits Kubernetes events on meaningful changes only: a steady-state
 reconcile is silent, so `kubectl describe` stays readable.
 
 ```console

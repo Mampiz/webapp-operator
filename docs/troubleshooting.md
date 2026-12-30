@@ -25,7 +25,7 @@ of `describe` carries the history. Start there before reading logs.
 
 ### `spec.image … uses the mutable "latest" tag`
 
-Working as intended — see [Admission webhooks](webhooks.md). Pin a version
+Working as intended. See [Admission webhooks](webhooks.md). Pin a version
 (`my-api:1.4.0`) or a digest (`my-api@sha256:…`).
 
 ### `spec.autoscaling: Invalid value: maxReplicas must be greater than or equal to minReplicas`
@@ -63,7 +63,7 @@ kubectl describe pod -l app=<webapp-name> | grep -A5 Events
 ```
 
 The image does not exist, or the cluster cannot authenticate to the registry.
-Note that a `kind` cluster does not have your local Docker images — load them
+Note that a `kind` cluster does not have your local Docker images. Load them
 explicitly:
 
 ```bash
@@ -77,7 +77,7 @@ kind load docker-image my-api:1.4.0 --name <cluster>
 `nginxinc/nginx-unprivileged` instead of `nginx`), set `spec.security.runAsUser`
 to a valid UID, or drop the setting.
 
-### The container starts, then exits — "permission denied" writing a file
+### The container starts, then exits: "permission denied" writing a file
 
 `spec.security.readOnlyRootFilesystem: true` on an image that writes to its own
 filesystem. This is image-dependent, which is exactly why it is opt-in. Remove
@@ -115,15 +115,13 @@ my-api-autoscaler   Deployment/my-api-deployment   cpu: <unknown>/70%   2       
 Two independent causes, and both must be resolved:
 
 1. **No CPU request on the container.** Utilization is a percentage of the
-   request, so without one there is nothing to compute. The defaulting webhook
-   injects `100m` — but only if the webhooks are installed. Without them, set it
-   yourself:
+   request, so without one there is nothing to compute. The operator adds `100m`
+   when autoscaling is set and the request is missing, with or without the
+   webhooks. If the Deployment has none, look at the logs of the operator:
 
-   ```yaml
-   spec:
-     resources:
-       requests:
-         cpu: 100m
+   ```bash
+   kubectl get deployment my-api-deployment \
+     -o jsonpath='{.spec.template.spec.containers[0].resources.requests.cpu}'
    ```
 
 2. **No metrics source in the cluster.** Install metrics-server:
@@ -152,7 +150,7 @@ for i in 1 2 3; do kubectl get deployment <name>-deployment -o jsonpath='{.metad
 
 Almost always **two controllers fighting over the same objects**: a local
 `make run` alongside the operator deployed in the cluster, or two clusters'
-contexts crossed. Leader election does *not* prevent this — the two processes
+contexts crossed. Leader election does *not* prevent this: the two processes
 hold separate leases. Stop one of them:
 
 ```bash
@@ -176,7 +174,7 @@ kubectl get deployment <name>-deployment -o jsonpath='{.metadata.ownerReferences
 
 A resource created by hand with the same name is **not** adopted and will not be
 cleaned up. Note also that removing `spec.autoscaling` deletes the HPA on the
-next reconcile — that is intended, not a leak.
+next reconcile. That is intended, not a leak.
 
 ---
 
@@ -187,7 +185,7 @@ ERROR: failed to create cluster: could not find a log line that matches
 "Reached target .*Multi-User System.*|detected cgroup v1"
 ```
 
-Typically resource exhaustion rather than a Kubernetes problem — frequently
+Typically resource exhaustion rather than a Kubernetes problem, frequently
 `inotify` limits on WSL2 when other clusters are already running:
 
 ```bash

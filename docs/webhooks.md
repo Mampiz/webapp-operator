@@ -19,7 +19,7 @@ API server
 ```
 
 Mutating runs first so the object is validated **after** its defaults are
-applied — what gets stored is always a complete, valid object.
+applied, so what gets stored is always a complete, valid object.
 
 ## Defaulting webhook
 
@@ -45,10 +45,10 @@ Rejects image references that are not reproducible.
 | Reference | Verdict |
 |---|---|
 | `my-api:1.4.0` | ✅ accepted |
-| `my-api@sha256:9f2c…` | ✅ accepted — digests are immutable |
-| `registry.internal:5000/team/api:1.4.0` | ✅ accepted — the registry port is not a tag |
-| `my-api:latest` | ❌ rejected — mutable tag |
-| `my-api` | ❌ rejected — an untagged reference means `latest` |
+| `my-api@sha256:9f2c…` | ✅ accepted: digests are immutable |
+| `registry.internal:5000/team/api:1.4.0` | ✅ accepted: the registry port is not a tag |
+| `my-api:latest` | ❌ rejected: mutable tag |
+| `my-api` | ❌ rejected: an untagged reference means `latest` |
 
 ```console
 $ kubectl apply -f config/samples/platform_v1_webapp_invalid.yaml
@@ -79,7 +79,7 @@ trust that certificate, which is why cert-manager is a prerequisite. See
 
 They are **optional**. Without them the operator still reconciles correctly:
 
-- The controller does not assume defaults were applied — a `WebApp` with no
+- The controller does not assume defaults were applied: a `WebApp` with no
   `spec.replicas` is still treated as 1 replica.
 - Schema validation (ranges, required fields, the `maxReplicas >= minReplicas`
   CEL rule) is part of the CRD and always applies.
@@ -101,8 +101,8 @@ chart installs cleanly on a cluster without cert-manager.
 
 Both webhooks use `failurePolicy: fail`: if the webhook endpoint is unreachable,
 the API server **rejects** the request rather than admitting it unchecked. That
-is the safe default for a policy webhook — an operator outage must not become a
-silent policy bypass — but it does mean `WebApp` writes are unavailable while
+is the safe default for a policy webhook (an operator outage must not become a
+silent policy bypass) but it does mean `WebApp` writes are unavailable while
 the manager is down. `WebApp` objects that already exist keep running; only
 creates and updates are blocked.
 
@@ -111,7 +111,7 @@ creates and updates are blocked.
 The webhook logic is covered by unit tests against the defaulter and validator
 (100% statement coverage), and the suite runs a real API server through
 [envtest](https://book.kubebuilder.io/reference/envtest.html), which provisions
-the serving certificates itself — no cert-manager needed in CI.
+the serving certificates itself, with no cert-manager needed in CI.
 
 ```bash
 make test

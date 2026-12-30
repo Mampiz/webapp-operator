@@ -66,7 +66,7 @@ kubectl apply -f my-api.yaml
 
 Two constraints are worth knowing before you swap in your own image:
 
-- The tag must be explicit. `latest`, or no tag at all, is rejected — see
+- The tag must be explicit. `latest`, or no tag at all, is rejected. See
   [Admission webhooks](webhooks.md).
 - Containers run without any Linux capabilities, so they cannot bind a port
   below 1024. Use 8080 rather than 80.
@@ -87,7 +87,7 @@ service/my-api-service   ClusterIP   10.96.59.187   8080/TCP   30s
 ```
 
 `AVAILABLE` comes from the operator's own `Available` condition, which is
-computed from pods that pass their readiness probe — not merely from pods that
+computed from pods that pass their readiness probe, not merely from pods that
 started.
 
 ### 4. Reach the application
@@ -118,7 +118,7 @@ kubectl patch webapp my-api --type=merge -p '{
 }'
 ```
 
-An HPA appears, and from now on it owns the replica count — `spec.replicas` is
+An HPA appears, and from now on it owns the replica count: `spec.replicas` is
 ignored while autoscaling is enabled.
 
 ```console
@@ -146,6 +146,6 @@ kubectl delete webapp my-api
 
 ## Next steps
 
-- [API reference](api-reference.md) — every field you can set.
-- [Observability](observability.md) — metrics, dashboard and alerts.
-- [Troubleshooting](troubleshooting.md) — when something does not come up.
+- [API reference](api-reference.md): every field you can set.
+- [Observability](observability.md): metrics, dashboard and alerts.
+- [Troubleshooting](troubleshooting.md): when something does not come up.

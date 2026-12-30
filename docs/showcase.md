@@ -12,7 +12,7 @@ SHOWCASE_AUTOSCALING=1 make showcase   # plus live autoscaling under CPU load
 
 ---
 
-## 1. Defaulting — a minimal spec is completed into a coherent one
+## 1. Defaulting: a minimal spec is completed into a coherent one
 
 Submitted:
 
@@ -36,7 +36,7 @@ Stored:
 ```
 
 Neither `replicas` nor the CPU request was sent. The defaulting webhook added
-both — and the CPU request is not cosmetic: HPA target utilization is a
+both, and the CPU request is not cosmetic: HPA target utilization is a
 percentage *of the request*, so without one the autoscaler reports `<unknown>`
 forever and never scales. The API refuses to store a configuration that cannot
 work.
@@ -54,7 +54,7 @@ horizontalpodautoscaler.autoscaling/shop-api-autoscaler   Deployment/shop-api-de
 One object created three, each owner-referenced back to it, each with the
 labels, selectors, probes and security context wired consistently.
 
-## 3. Drift correction — a manual edit does not survive
+## 3. Drift correction: a manual edit does not survive
 
 The scenario every platform team knows: someone fixes production by hand.
 
@@ -71,16 +71,16 @@ Seconds later, without anyone touching the `WebApp`:
 ```
 
 This is what **level-based** reconciliation buys. The controller does not react
-to the edit — it re-derives what the world should look like from the spec and
+to the edit. It re-derives what the world should look like from the spec and
 corrects whatever differs. It works the same whether the change was a `kubectl`
 command, a broken script, or something that happened while the operator was
 offline.
 
 > The replica count is the deliberate exception when autoscaling is enabled: the
-> HPA owns that field, and the operator does not fight it. One writer per field
-> — see [Design notes](design.md#the-hpa-owns-specreplicas-when-autoscaling-is-enabled).
+> HPA owns that field, and the operator does not fight it. One writer per field.
+> See [Design notes](design.md#the-hpa-owns-specreplicas-when-autoscaling-is-enabled).
 
-## 4. Self-healing — delete what the operator owns
+## 4. Self-healing: delete what the operator owns
 
 ```console
 $ kubectl delete deployment/shop-api-deployment service/shop-api-service
@@ -92,10 +92,10 @@ deployment.apps/shop-api-deployment   0/1   1   0   0s
 service/shop-api-service   ClusterIP   10.96.144.236   <none>   8080/TCP   0s
 ```
 
-Both were already back within a second — the operator watches the resources it
+Both were already back within a second: the operator watches the resources it
 owns, so their deletion is itself the trigger.
 
-## 5. Honest status — a broken image is reported, not hidden
+## 5. Honest status: a broken image is reported, not hidden
 
 ```console
 $ kubectl patch webapp shop-api --type=merge -p '{"spec":{"image":"does-not-exist.invalid/nope:1.0"}}'
@@ -108,11 +108,11 @@ webapp.platform.miportfolio.com/shop-api patched
   Degraded=False (ReconcileSucceeded) all managed resources reconciled
 ```
 
-Read those three together — they are saying different things on purpose:
+Read those three together: they are saying different things on purpose:
 
-- **Available=False** — no pod is serving. The truth, stated plainly.
-- **Progressing=True** — a rollout is under way; this is not a stuck state yet.
-- **Degraded=False** — *the operator did its job*. It created exactly the
+- **Available=False**: no pod is serving. The truth, stated plainly.
+- **Progressing=True**: a rollout is under way; this is not a stuck state yet.
+- **Degraded=False**: *the operator did its job*. It created exactly the
   Deployment it was asked to. The failure is in the workload, not in the
   reconciliation.
 
@@ -128,34 +128,34 @@ NAME       IMAGE                                     READY   AVAILABLE   AGE
 shop-api   nginxinc/nginx-unprivileged:1.27-alpine   2       True        37s
 ```
 
-## 6. Admission control — four kinds of invalid input, four rejections
+## 6. Admission control: four kinds of invalid input, four rejections
 
 Four different mechanisms, all refusing to store the object:
 
 ```console
-# mutable tag — rejected by the validating webhook
+# mutable tag: rejected by the validating webhook
 Error from server (Forbidden): admission webhook "vwebapp-v1.kb.io" denied the request:
 spec.image "nginx:latest" uses the mutable "latest" tag; pin an explicit version for reproducibility
 
-# port out of range — rejected by the OpenAPI schema
+# port out of range: rejected by the OpenAPI schema
 The WebApp "rejected" is invalid: spec.port: Invalid value: 70000:
 spec.port in body should be less than or equal to 65535
 
-# maxReplicas < minReplicas — rejected by a CEL rule
+# maxReplicas < minReplicas: rejected by a CEL rule
 The WebApp "rejected" is invalid: spec.autoscaling: Invalid value:
 maxReplicas must be greater than or equal to minReplicas
 
-# both PDB fields set — rejected by a CEL rule
+# both PDB fields set: rejected by a CEL rule
 The WebApp "rejected" is invalid: spec.podDisruptionBudget: Invalid value:
 exactly one of minAvailable or maxUnavailable must be set
 ```
 
 None of these objects was ever stored, so no controller ever had to handle them.
-Invalid states are made unrepresentable rather than defended against — and the
+Invalid states are made unrepresentable rather than defended against, and the
 cross-field rules (`maxReplicas >= minReplicas`, exactly one PDB field) are
 enforced by the API server itself, with no code running.
 
-## 7. Cascade delete — one delete, nothing left behind
+## 7. Cascade delete: one delete, nothing left behind
 
 ```console
 $ kubectl get deployment,service,hpa --no-headers
@@ -174,7 +174,7 @@ No finalizers, no cleanup code, no chance of leaking a resource if the operator
 happens to be down at that moment: Kubernetes garbage collection follows the
 owner references.
 
-## Bonus — autoscaling under real CPU load
+## Bonus: autoscaling under real CPU load
 
 ```bash
 SHOWCASE_AUTOSCALING=1 make showcase   # as part of the showcase
@@ -183,7 +183,7 @@ make record-autoscaling                # or on its own, recorded
 
 ![Autoscaling under load](assets/autoscaling.gif)
 
-The `WebApp` sets **no resources at all** — only an autoscaling block. The CPU
+The `WebApp` sets **no resources at all**, only an autoscaling block. The CPU
 request it needs is supplied for it:
 
 ```console
@@ -211,7 +211,7 @@ Events:
 
 Read the reason the autoscaler gives for its decision: **"percentage of
 request"**. That request is the one nobody typed. Without it the ratio has no
-denominator, the HPA reports `<unknown>`, and this scale-up never happens — which
+denominator, the HPA reports `<unknown>`, and this scale-up never happens, which
 is why the value is applied by the reconciler and not only by the optional
 admission webhook.
 
@@ -229,5 +229,5 @@ make demo        # sets all of that up on a kind cluster
 make showcase    # runs the scenarios above
 ```
 
-The GIF is regenerated with `make record-showcase` — see
+The GIF is regenerated with `make record-showcase`. See
 [Recording the media](media.md).
