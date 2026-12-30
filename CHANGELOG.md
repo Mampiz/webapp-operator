@@ -87,7 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   objects stay readable. `dist/install.yaml`, which ships without webhooks,
   serves only `v1`.
 - `spec.resources` for the application container, and an automatic CPU request
-  when autoscaling is enabled without one — CPU target utilization is a
+  when autoscaling is enabled without one: CPU target utilization is a
   percentage of the request, so previously the HPA could never scale.
 - `spec.readinessPath`, plus a default TCP readiness probe on `spec.port`, so
   `readyReplicas` and the `Available` condition reflect pods that can serve.
