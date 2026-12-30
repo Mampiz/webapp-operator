@@ -26,7 +26,7 @@ import (
 )
 
 // v1alpha1 is a spoke: it converts to and from the v1 hub. The only shape change
-// between the two versions is autoscaling — three flat, individually optional
+// between the two versions is autoscaling: three flat, individually optional
 // fields here, one optional object with three required fields there.
 
 // ConvertTo converts this WebApp (v1alpha1) to the hub version (v1).
@@ -85,8 +85,8 @@ func (dst *WebApp) ConvertFrom(srcRaw conversion.Hub) error {
 		dst.Spec.CPUThreshold = ptr.To(src.Spec.Autoscaling.CPUThresholdPercent)
 	}
 
-	// Fields v1 gained after v1alpha1 was frozen — resources, readinessPath,
-	// security, podDisruptionBudget — have no representation here and are
+	// Fields v1 gained after v1alpha1 was frozen (resources, readinessPath,
+	// security, podDisruptionBudget) have no representation here and are
 	// deliberately dropped from the *returned view*. The stored object is v1 and
 	// keeps them; reading through v1alpha1 simply cannot show them. This is the
 	// cost of serving an old version, and the reason clients should migrate.

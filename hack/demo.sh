@@ -61,7 +61,7 @@ pause
 
 fi  # end of setup phase
 
-step "6/8  Create a WebApp — one resource in, a full stack out"
+step "6/8  Create a WebApp: one resource in, a full stack out"
 run kubectl apply -f config/samples/platform_v1_webapp.yaml
 run kubectl wait --for=condition=Available --timeout=180s deployment/webapp-sample-deployment
 run kubectl get webapp
@@ -73,14 +73,14 @@ done
 run kubectl get deployment,service,hpa,pdb
 pause
 
-step "7/8  Self-healing — delete the Deployment and watch it come back"
+step "7/8  Self-healing: delete the Deployment and watch it come back"
 run kubectl delete deployment webapp-sample-deployment
 run kubectl wait --for=create --timeout=60s deployment/webapp-sample-deployment
 run kubectl wait --for=condition=Available --timeout=120s deployment/webapp-sample-deployment
 run kubectl get deployment
 pause
 
-step "8/8  Admission control — a mutable tag is rejected before it is stored"
+step "8/8  Admission control: a mutable tag is rejected before it is stored"
 echo "\$ kubectl apply -f config/samples/platform_v1_webapp_invalid.yaml"
 if kubectl apply -f config/samples/platform_v1_webapp_invalid.yaml 2>&1; then
   echo "UNEXPECTED: the invalid WebApp was accepted" >&2

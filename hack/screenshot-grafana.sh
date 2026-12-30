@@ -56,7 +56,7 @@ mkdir -p "$(dirname "$OUT")" \
 # the duration and restore it on exit.
 # A manager left running by an earlier invocation would reconcile alongside this
 # one, inflating both the update counters and the error ratio with write
-# conflicts — the panels would then picture that fight rather than the operator.
+# conflicts: the panels would then picture that fight rather than the operator.
 # Check the port rather than a process name: kind runs the in-cluster manager on
 # this host, so matching on "manager" would hit the operator's own pods.
 if ss -ltn "sport = :${METRICS_PORT}" 2>/dev/null | grep -q LISTEN; then
@@ -70,7 +70,7 @@ MANAGER_REPLICAS="$(kubectl get deployment -n "$MANAGER_NS" "$MANAGER_DEPLOY" \
 if [[ -n "$MANAGER_REPLICAS" && "$MANAGER_REPLICAS" != "0" ]]; then
   echo "==> standing down the in-cluster manager (${MANAGER_REPLICAS} replica(s)) for the capture"
   # The webhooks live in that manager and are registered failurePolicy: fail, so
-  # with it down the API server rejects every WebApp write — which would leave
+  # with it down the API server rejects every WebApp write, which would leave
   # the dashboard with nothing to plot. Park them and restore them on exit.
   kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration \
     -o yaml >"$WEBHOOK_BACKUP" 2>/dev/null || true
@@ -99,7 +99,7 @@ curl --retry 40 --retry-delay 2 --retry-all-errors -sf "localhost:${METRICS_PORT
 kubectl delete webapp docs-demo --ignore-not-found >/dev/null 2>&1 || true
 
 # Pre-existing WebApps get reconciled on startup too, and their counts would end
-# up in the picture — a leftover load test would dominate the totals panel.
+# up in the picture: a leftover load test would dominate the totals panel.
 existing="$(kubectl get webapp -A --no-headers 2>/dev/null | wc -l)"
 if (( existing > 0 )); then
   echo "error: ${existing} WebApp(s) already exist; the capture would show their activity" >&2
@@ -182,7 +182,7 @@ done
 
 # A dashboard with nothing on it is not worth capturing; fail loudly instead.
 if ! kubectl get webapp docs-demo >/dev/null 2>&1; then
-  echo "error: the traffic WebApp was never created — nothing to plot" >&2
+  echo "error: the traffic WebApp was never created, nothing to plot" >&2
   exit 1
 fi
 sleep 15   # let Prometheus finish the last rate() window

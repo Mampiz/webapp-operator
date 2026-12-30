@@ -55,7 +55,7 @@ MANAGER_REPLICAS="$(kubectl get deployment -n "$MANAGER_NS" "$MANAGER_DEPLOY" \
   -o jsonpath='{.spec.replicas}' 2>/dev/null || echo "")"
 if [[ -n "$MANAGER_REPLICAS" && "$MANAGER_REPLICAS" != "0" ]]; then
   # The webhooks are served by that manager and are registered failurePolicy:
-  # fail, so standing it down makes the API server reject every WebApp write —
+  # fail, so standing it down makes the API server reject every WebApp write:
   # correct behaviour, and fatal for a benchmark. Park the configurations and
   # restore them on exit. What is measured here is the reconciler, not admission.
   kubectl get validatingwebhookconfiguration,mutatingwebhookconfiguration \
@@ -75,7 +75,7 @@ if [[ -n "$MANAGER_REPLICAS" && "$MANAGER_REPLICAS" != "0" ]]; then
 fi
 
 # A previous run tears the namespace down asynchronously, so it may still be
-# Terminating here — creating objects in it would fail. Wait it out, then create.
+# Terminating here, and creating objects in it would fail. Wait it out, then create.
 for _ in $(seq 1 60); do
   phase="$(kubectl get namespace "$NS" -o jsonpath='{.status.phase}' 2>/dev/null || true)"
   [[ "$phase" == "Terminating" ]] || break

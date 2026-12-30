@@ -18,8 +18,8 @@ limitations under the License.
 //
 // It is kept served so that manifests written against it keep working: a CRD is
 // a public contract, and removing a version breaks every stored object and every
-// pipeline that still submits it. Objects are converted to v1 — the storage
-// version — by a conversion webhook, so only v1 is ever persisted.
+// pipeline that still submits it. Objects are converted to v1 (the storage
+// version) by a conversion webhook, so only v1 is ever persisted.
 //
 // The shape difference is deliberate and is what makes the conversion real: here
 // the autoscaling settings are three flat fields on the spec, which turned out to

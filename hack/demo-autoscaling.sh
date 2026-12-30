@@ -3,8 +3,8 @@
 #
 # This is the scenario the operator's defaulting exists for: HPA target
 # utilization is a percentage of the container's CPU *request*, so without one
-# the autoscaler reports <unknown> and never acts. Nothing here sets a request —
-# it is supplied for us — and the pods are then driven with genuine CPU load.
+# the autoscaler reports <unknown> and never acts. Nothing here sets a request
+# (it is supplied for us) and the pods are then driven with genuine CPU load.
 #
 # Needs a cluster with the operator and metrics-server installed (hack/demo.sh).
 set -euo pipefail
@@ -23,7 +23,7 @@ kubectl config set-context --current --namespace="$NS" >/dev/null
 trap 'kubectl delete namespace "$NS" --wait=false >/dev/null 2>&1 || true;
       kubectl config set-context --current --namespace=default >/dev/null 2>&1 || true' EXIT
 
-step "1/4  A WebApp that asks to be autoscaled — note there are no resources set"
+step "1/4  A WebApp that asks to be autoscaled: note there are no resources set"
 cat <<EOF | kubectl apply -f -
 apiVersion: platform.miportfolio.com/v1
 kind: WebApp

@@ -2,7 +2,7 @@
 #
 # Kept out of the install manifests because both kinds belong to
 # monitoring.coreos.com, which does not exist on a cluster without the
-# Prometheus Operator — including them unconditionally would break `kubectl
+# Prometheus Operator: including them unconditionally would break `kubectl
 # apply` there, exactly as the cert-manager kinds used to.
 #
 #   kubectl apply -k config/monitoring
